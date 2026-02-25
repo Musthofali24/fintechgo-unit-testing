@@ -23,8 +23,11 @@ python -m pytest test/ --cov=app --cov-report=html -v
 ### 4. Run Mutation Testing
 
 ```bash
-python -m mutmut run --paths-to-mutate=app.py
-python -m mutmut results
+cosmic-ray init config.toml session.sqlite
+cosmic-ray exec config.toml session.sqlite
+cr-report session.sqlite
+cr-rate session.sqlite
+cr-html session.sqlite > mutation-report.html
 ```
 
 ---
@@ -77,35 +80,40 @@ python -m coverage report
 
 ## Mutation Testing
 
-### Step 1: Jalankan Mutation Testing
+### Step 1: Inisialisasi Session
 
 ```bash
-python -m mutmut run --paths-to-mutate=app.py
+cosmic-ray init config.toml session.sqlite
 ```
 
-### Step 2: Lihat Hasil
+Perintah ini membuat database session yang berisi daftar mutasi yang akan ditest.
+
+### Step 2: Jalankan Mutation Testing
 
 ```bash
-python -m mutmut results
+cosmic-ray exec config.toml session.sqlite
 ```
 
-### Step 3: Lihat Detail Mutant
+### Step 3: Lihat Hasil
 
 ```bash
-# Lihat semua mutant
-python -m mutmut show
+# Lihat report lengkap
+cr-report session.sqlite
 
-# Lihat mutant tertentu
-python -m mutmut show 1
+# Lihat mutation score
+cr-rate session.sqlite
+
+# Lihat hanya yang survived
+cr-report --surviving-only session.sqlite
 ```
 
 ### Step 4: Generate HTML Report
 
 ```bash
-python -m mutmut html
+cr-html session.sqlite > mutation-report.html
 ```
 
-Buka `html/index.html` di browser.
+Buka `mutation-report.html` di browser.
 
 ---
 
@@ -131,14 +139,18 @@ Buka `html/index.html` di browser.
 # 1. Unit test dengan coverage
 python -m pytest test/ -v --cov=app --cov-report=html
 
-# 2. Mutation testing
-python -m mutmut run --paths-to-mutate=app.py
+# 2. Inisialisasi mutation testing
+cosmic-ray init config.toml session.sqlite
 
-# 3. Lihat hasil mutation
-python -m mutmut results
+# 3. Jalankan mutation testing
+cosmic-ray exec config.toml session.sqlite
 
-# 4. Generate mutation HTML
-python -m mutmut html
+# 4. Lihat hasil mutation
+cr-report session.sqlite
+cr-rate session.sqlite
+
+# 5. Generate mutation HTML (optional)
+cr-html session.sqlite > mutation-report.html
 ```
 
 ---
@@ -148,15 +160,15 @@ python -m mutmut html
 Setelah menjalankan testing:
 
 ```
-studi-kasus-white-box/
+fintechgo-unit-testing/
 ├── app.py
 ├── test/
 │   └── test_app.py
+├── config.toml           # Cosmic Ray config
 ├── htmlcov/              # Coverage HTML report
 │   └── index.html
-├── html/                 # Mutation HTML report
-│   └── index.html
-└── .mutmut-cache         # Mutmut cache
+├── mutation-report.html  # Mutation HTML report
+└── session.sqlite        # Cosmic Ray session database
 ```
 
 ---
@@ -168,8 +180,8 @@ studi-kasus-white-box/
 rm -rf .coverage htmlcov/
 
 # Hapus mutation cache
-rm -rf .mutmut-cache html/
+rm -rf session.sqlite mutation-report.html
 
 # Hapus semua cache
-rm -rf .coverage htmlcov/ .mutmut-cache html/ __pycache__ .pytest_cache
+rm -rf .coverage htmlcov/ session.sqlite mutation-report.html __pycache__ .pytest_cache
 ```
