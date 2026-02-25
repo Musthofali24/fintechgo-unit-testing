@@ -5,12 +5,9 @@ import re
 app = Flask(__name__)
 app.secret_key = "rahasia"  # untuk flash messages
 
-# Simulasi penyimpanan sementara (list of dict)
 targets = []
 
-
 def validate_nama(nama):
-    """Validasi field Nama Target"""
     if not nama:
         return False, "Nama target wajib diisi."
     if len(nama) > 50:
@@ -19,9 +16,7 @@ def validate_nama(nama):
         return False, "Nama target hanya boleh huruf, angka, dan spasi."
     return True, ""
 
-
 def validate_nominal(nominal_str):
-    """Validasi field Target Nominal"""
     try:
         nominal = int(nominal_str)
     except ValueError:
@@ -32,9 +27,7 @@ def validate_nominal(nominal_str):
         return False, "Target nominal maksimal Rp 100.000.000."
     return True, nominal
 
-
 def validate_tanggal(tanggal_str):
-    """Validasi field Tanggal Mulai (format YYYY-MM-DD dari input date)"""
     try:
         tanggal = datetime.strptime(tanggal_str, "%Y-%m-%d").date()
     except ValueError:
@@ -50,28 +43,20 @@ def validate_tanggal(tanggal_str):
 
     return True, tanggal
 
-
 def hitung_total(nominal, jangka_waktu, status, asuransi, kategori):
-    """
-    Menghitung setoran bulanan, diskon, biaya asuransi, dan total komitmen.
-    Prioritas: Jika ada error maka tidak ada diskon/biaya.
-    """
-    setoran_bulanan_int = nominal // jangka_waktu  # pembulatan ke bawah
+    setoran_bulanan_int = nominal // jangka_waktu
     setoran_bulanan_float = nominal / jangka_waktu
 
     diskon = 0
     biaya_asuransi = 0
     error_asuransi = False
 
-    # Cek error asuransi terlebih dahulu
     if asuransi and kategori == "Dana Darurat":
         error_asuransi = True
     else:
-        # Hitung diskon jika status == 'Premium' dan jangka_waktu == 12
         if status == "Premium" and jangka_waktu == 12:
             diskon = 10000
 
-        # Hitung biaya asuransi jika kategori bukan Dana Darurat
         if asuransi and kategori != "Dana Darurat":
             biaya_asuransi = int(nominal * 0.05)
 
@@ -86,16 +71,12 @@ def hitung_total(nominal, jangka_waktu, status, asuransi, kategori):
         "error_asuransi": error_asuransi,
     }
 
-
 @app.route("/")
 def index():
-    """Halaman form pembuatan target"""
     return render_template("index.html")
-
 
 @app.route("/create", methods=["POST"])
 def create():
-    """Memproses form dan membuat target baru"""
     nama = request.form.get("nama", "").strip()
     kategori = request.form.get("kategori", "").strip()
     nominal_str = request.form.get("nominal", "").strip()
@@ -104,40 +85,34 @@ def create():
     status = request.form.get("status", "Reguler")
     asuransi = request.form.get("asuransi", "")
 
-    # Validasi nama
     valid_nama, msg_nama = validate_nama(nama)
     if not valid_nama:
         flash(msg_nama, "error")
         return redirect(url_for("index"))
 
-    # Validasi nominal
     valid_nominal, result_nominal = validate_nominal(nominal_str)
     if not valid_nominal:
         flash(result_nominal, "error")
         return redirect(url_for("index"))
     nominal = result_nominal
 
-    # Validasi jangka waktu
     if jangka_waktu not in ["3", "6", "12"]:
         flash("Jangka waktu tidak valid.", "error")
         return redirect(url_for("index"))
     jangka_waktu = int(jangka_waktu)
 
-    # Validasi tanggal
     valid_tanggal, result_tanggal = validate_tanggal(tanggal_str)
     if not valid_tanggal:
         flash(result_tanggal, "error")
         return redirect(url_for("index"))
     tanggal_mulai = result_tanggal
 
-    # Hitung total dan cek error asuransi
     hasil = hitung_total(nominal, jangka_waktu, status, asuransi, kategori)
 
     if hasil["error_asuransi"]:
         flash("Asuransi tidak tersedia untuk kategori Dana Darurat.", "error")
         return redirect(url_for("index"))
 
-    # Simpan target ke daftar (simulasi database)
     target_baru = {
         "nama": nama,
         "kategori": kategori,
@@ -156,12 +131,9 @@ def create():
 
     return render_template("result.html", target=target_baru)
 
-
 @app.route("/list")
 def list_targets():
-    """Halaman daftar semua target yang telah dibuat"""
     return render_template("list.html", targets=targets)
-
 
 if __name__ == "__main__":
     app.run(debug=True)
